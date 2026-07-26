@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Project Details{% endblock %}
+{% block content %}
+<h2>{{ project.name }}</h2>
+<p><strong>Location:</strong> {{ project.location or 'N/A' }}</p>
+<p><strong>Type:</strong> {{ project.project_type or 'N/A' }}</p>
+<p><strong>Date:</strong> {{ project.date }}</p>
+<p>{{ project.description or '' }}</p>
+
+<div class="mt-4">
+    <a href="{{ url_for('house_load.index', project_id=project.id) }}" class="btn btn-success btn-lg">Start Design</a>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3"><a href="{{ url_for('house_load.index', project_id=project.id) }}" class="btn btn-primary w-100">1. House Load</a></div>
+    <div class="col-md-3"><a href="{{ url_for('solar_resource.index', project_id=project.id) }}" class="btn btn-primary w-100">2. Solar Resource</a></div>
+    <div class="col-md-3"><a href="{{ url_for('panel_selection.index', project_id=project.id) }}" class="btn btn-primary w-100">3. Panel Selection</a></div>
+    <div class="col-md-3"><a href="{{ url_for('battery_selection.index', project_id=project.id) }}" class="btn btn-primary w-100">4. Battery Selection</a></div>
+</div>
+<div class="row mt-2">
+    <div class="col-md-3"><a href="{{ url_for('inverter_selection.index', project_id=project.id) }}" class="btn btn-primary w-100">5. Inverter Selection</a></div>
+    <div class="col-md-3"><a href="{{ url_for('charge_controller.index', project_id=project.id) }}" class="btn btn-primary w-100">6. Charge Controller</a></div>
+    <div class="col-md-3"><a href="{{ url_for('cable_sizing.index', project_id=project.id) }}" class="btn btn-primary w-100">7. Cable Sizing</a></div>
+    <div class="col-md-3"><a href="{{ url_for('protective_devices.index', project_id=project.id) }}" class="btn btn-primary w-100">8. Protective Devices</a></div>
+</div>
+<div class="row mt-2">
+    <div class="col-md-3"><a href="{{ url_for('wiring_diagram.index', project_id=project.id) }}" class="btn btn-primary w-100">9. Wiring Diagram</a></div>
+    <div class="col-md-3"><a href="{{ url_for('sld.index', project_id=project.id) }}" class="btn btn-primary w-100">10. SLD</a></div>
+    <div class="col-md-3"><a href="{{ url_for('bom.index', project_id=project.id) }}" class="btn btn-primary w-100">11. BOM</a></div>
+    <div class="col-md-3"><a href="{{ url_for('report.preview', project_id=project.id) }}" class="btn btn-success w-100">12. Report</a></div>
+</div>
+<div class="mt-4">
+    <a href="{{ url_for('project.edit', id=project.id) }}" class="btn btn-warning">Edit</a>
+    <form action="{{ url_for('project.delete', id=project.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this project?');">
+        <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+</div>
+{% endblock %}

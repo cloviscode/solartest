@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar Design - {% block title %}{% endblock %}</title>
+
+    <!-- Bootstrap 5 + Icons (CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- ===== EMBEDDED CSS ===== -->
+    <style>
+        /* ----- Global variables & theme ----- */
+        :root {
+            --bg-body: #f8f9fa;
+            --bg-card: #ffffff;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+            --shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            --avatar-bg: #0d6efd;
+        }
+        [data-bs-theme="dark"] {
+            --bg-body: #212529;
+            --bg-card: #2b3036;
+            --text-color: #f8f9fa;
+            --border-color: #495057;
+            --shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.5);
+            --avatar-bg: #6c757d;
+        }
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-color);
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .card, .dropdown-menu, .alert {
+            background-color: var(--bg-card);
+            color: var(--text-color);
+            border-color: var(--border-color);
+        }
+        .navbar {
+            transition: background-color 0.2s;
+        }
+        .avatar-placeholder {
+            background-color: var(--avatar-bg) !important;
+        }
+        footer {
+            background-color: #212529 !important; /* keep dark */
+            color: #adb5bd;
+        }
+        /* Custom utils */
+        .transition-theme {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        /* Flash message auto-dismiss fade out */
+        .alert-dismissible.fade-show {
+            animation: fadeOut 0.5s ease 4s forwards;
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-10px); visibility: hidden; }
+        }
+
+        /* Responsive tweaks */
+        @media (max-width: 576px) {
+            .navbar-brand span { font-size: 1rem; }
+            .nav-link { font-size: 0.9rem; }
+        }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('dashboard.index') }}">
+                <i class="bi bi-sun-fill text-warning fs-4"></i>
+                <span class="fw-bold">SolarDesign</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard.index') }}">
+                            <i class="bi bi-grid-3x3-gap-fill me-1"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('project.new_project') }}">
+                            <i class="bi bi-plus-circle-fill me-1"></i> New Project
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav align-items-center gap-1">
+                    <!-- Theme toggle -->
+                    <li class="nav-item">
+                        <button id="theme-toggle" class="btn btn-outline-light btn-sm rounded-circle"
+                                style="width:36px;height:36px;" aria-label="Toggle theme">
+                            <i class="bi bi-moon-fill" id="theme-icon"></i>
+                        </button>
+                    </li>
+                    <!-- Auth -->
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="userDropdown"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar-placeholder bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center"
+                                  style="width:32px;height:32px;font-size:0.9rem;">
+                                {{ current_user.email[:1].upper() }}
+                            </span>
+                            <span class="d-none d-md-inline">{{ current_user.email.split('@')[0] }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                <i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.register') }}">Register</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="container mt-4 px-4">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category if category else 'info' }} alert-dismissible fade show shadow-sm transition-theme"
+             role="alert" data-auto-dismiss="true">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="bg-dark text-light mt-5 py-3">
+        <div class="container text-center text-muted small">
+            &copy; {{ now.year if now else 2026 }} SolarDesign — Built with <i class="bi bi-suit-heart-fill text-danger"></i>
+        </div>
+    </footer>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+    <!-- ===== EMBEDDED JAVASCRIPT ===== -->
+    <script>
+        (function() {
+            "use strict";
+
+            // ----- Theme management -----
+            const STORAGE_KEY = 'solar-theme';
+            const html = document.documentElement;
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+
+            // Function to apply theme and update icon
+            function setTheme(theme) {
+                html.setAttribute('data-bs-theme', theme);
+                localStorage.setItem(STORAGE_KEY, theme);
+                // Update icon
+                if (theme === 'dark') {
+                    themeIcon.className = 'bi bi-sun-fill';
+                } else {
+                    themeIcon.className = 'bi bi-moon-fill';
+                }
+            }
+
+            // Toggle between light and dark
+            function toggleTheme() {
+                const current = html.getAttribute('data-bs-theme') || 'light';
+                const next = current === 'light' ? 'dark' : 'light';
+                setTheme(next);
+            }
+
+            // Load saved theme or system preference
+            function loadTheme() {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    setTheme(saved);
+                    return;
+                }
+                // Fallback: system preference
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                setTheme(prefersDark ? 'dark' : 'light');
+            }
+
+            // Event listeners
+            if (themeToggle) {
+                themeToggle.addEventListener('click', toggleTheme);
+            }
+
+            // Load theme on start
+            loadTheme();
+
+            // ----- Auto-dismiss flash messages -----
+            const alerts = document.querySelectorAll('.alert[data-auto-dismiss="true"]');
+            alerts.forEach(function(alert) {
+                // Remove the fade-out animation if user hovers
+                alert.addEventListener('mouseenter', function() {
+                    this.style.animation = 'none';
+                    this.style.opacity = '1';
+                    this.style.transform = 'translateY(0)';
+                    this.style.visibility = 'visible';
+                });
+                alert.addEventListener('mouseleave', function() {
+                    this.style.animation = '';
+                    // Re-trigger fade after 4s if still visible
+                    setTimeout(function() {
+                        if (alert && alert.style.visibility !== 'hidden') {
+                            alert.style.animation = 'fadeOut 0.5s ease 4s forwards';
+                        }
+                    }, 100);
+                });
+                // Also dismiss on close button click (default Bootstrap)
+            });
+
+            // ----- Optional: Example function for interactive elements -----
+            // You can add more functions here, e.g., project preview, etc.
+            console.log('SolarDesign – embedded JS loaded.');
+
+        })();
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

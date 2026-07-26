@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+{{ super() }}
+<style>
+    /* ----- Dashboard‑specific styles ----- */
+    .card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        background-color: var(--bg-card);
+        color: var(--text-color);
+    }
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    }
+    .card-title {
+        color: var(--text-color);
+        font-weight: 600;
+    }
+    .card-subtitle {
+        color: var(--text-muted) !important;
+    }
+    .search-box {
+        max-width: 320px;
+    }
+    .filter-clear {
+        cursor: pointer;
+    }
+    .project-count {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+    /* No results */
+    .no-results {
+        display: none;
+    }
+    .no-results.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+    <h1 class="mb-2 mb-sm-0">
+        <i class="bi bi-grid-3x3-gap-fill me-2"></i>Dashboard
+    </h1>
+    <div class="d-flex gap-2 align-items-center">
+        <!-- Search / filter input -->
+        <div class="search-box">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
+                <input type="text" id="projectFilter" class="form-control form-control-sm border-start-0"
+                       placeholder="Filter projects..." aria-label="Filter projects">
+                <button class="btn btn-outline-secondary btn-sm filter-clear" id="clearFilter" type="button" title="Clear filter">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+        </div>
+        <a href="{{ url_for('project.new_project') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle"></i> New Project
+        </a>
+    </div>
+</div>
+
+<!-- Project count -->
+<p class="project-count" id="projectCount">
+    Showing <span id="visibleCount">{{ projects|length if projects else 0 }}</span> of {{ projects|length if projects else 0 }} projects
+</p>
+
+{% if projects and projects|length > 0 %}
+<div class="row" id="projectGrid">
+    {% for project in projects %}
+    <div class="col-md-4 mb-3 project-card" data-name="{{ project.name|lower }}" data-location="{{ (project.location or '')|lower }}" data-type="{{ (project.project_type or '')|lower }}">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">{{ project.name }}</h5>
+                <h6 class="card-subtitle mb-2 text-muted">{{ project.location or 'N/A' }} • {{ project.project_type or 'N/A' }}</h6>
+                <p class="card-text">{{ project.description or '' }}</p>
+                <p class="mt-auto mb-2 small text-muted">Date: {{ project.date }}</p>
+                {% if project.load_calc and project.load_calc.calculated_at %}
+                <p class="mb-2 small text-success">Last calculated: {{ project.load_calc.calculated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% endif %}
+                <div class="btn-group" role="group">
+                    <a href="{{ url_for('project.detail', id=project.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+                    <a href="{{ url_for('house_load.index', project_id=project.id) }}" class="btn btn-sm btn-success">Start Design</a>
+                    <a href="{{ url_for('project.edit', id=project.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<!-- No results message -->
+<div class="no-results alert alert-info text-center" id="noResults">
+    <i class="bi bi-inbox me-2"></i>No projects match your filter.
+</div>
+{% else %}
+<div class="alert alert-info">No projects yet. Create a new project to get started.</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    (function() {
+        "use strict";
+
+        // ----- Dashboard filter functionality -----
+        const filterInput = document.getElementById('projectFilter');
+        const clearBtn = document.getElementById('clearFilter');
+        const cards = document.querySelectorAll('.project-card');
+        const noResults = document.getElementById('noResults');
+        const visibleCount = document.getElementById('visibleCount');
+
+        function filterProjects() {
+            const query = filterInput.value.toLowerCase().trim();
+            let visible = 0;
+
+            cards.forEach(card => {
+                const name = card.dataset.name || '';
+                const location = card.dataset.location || '';
+                const type = card.dataset.type || '';
+                // Search in name, location, type
+                const match = name.includes(query) || location.includes(query) || type.includes(query);
+                if (match) {
+                    card.style.display = '';
+                    visible++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Update count
+            if (visibleCount) {
+                visibleCount.textContent = visible;
+            }
+
+            // Show/hide no results
+            if (noResults) {
+                if (visible === 0 && cards.length > 0) {
+                    noResults.classList.add('show');
+                } else {
+                    noResults.classList.remove('show');
+                }
+            }
+        }
+
+        // Event listeners
+        if (filterInput) {
+            filterInput.addEventListener('input', filterProjects);
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function() {
+                if (filterInput) {
+                    filterInput.value = '';
+                    filterProjects();
+                    filterInput.focus();
+                }
+            });
+        }
+
+        // Optional: Keyboard shortcut (Escape to clear)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && filterInput && document.activeElement === filterInput) {
+                clearBtn.click();
+            }
+        });
+
+        console.log('Dashboard filter ready.');
+
+    })();
+</script>
+{% endblock %}

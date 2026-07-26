@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Panel Selection{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Step 3: Panel Selection - {{ project.name }}</h2>
+    <div>
+        <a href="{{ url_for('solar_resource.index', project_id=project.id) }}" class="btn btn-secondary">← Back</a>
+        <a href="{{ url_for('battery_selection.index', project_id=project.id) }}" class="btn btn-primary">Next → Battery Selection</a>
+    </div>
+</div>
+<div class="progress mb-4">
+    <div class="progress-bar" role="progressbar" style="width: 25%;" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">Step 3/12</div>
+</div>
+
+{% if sizing %}
+<div class="alert alert-info">
+    <strong>Recommended Array:</strong> {{ sizing.num_panels }} panels ({{ sizing.series }}S × {{ sizing.parallel }}P) = {{ sizing.total_watts|round(0) }}W
+</div>
+{% endif %}
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Manufacturer</th><th>Model</th><th>Rated Power (W)</th><th>Voc (V)</th><th>Vmp (V)</th><th>Isc (A)</th><th>Imp (A)</th><th>Efficiency</th><th>Select</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for panel in panels %}
+            <tr>
+                <td>{{ panel.manufacturer }}</td>
+                <td>{{ panel.model }}</td>
+                <td>{{ panel.rated_power }}</td>
+                <td>{{ panel.voc }}</td>
+                <td>{{ panel.vmp }}</td>
+                <td>{{ panel.isc }}</td>
+                <td>{{ panel.imp }}</td>
+                <td>{{ panel.efficiency }}%</td>
+                <td>
+                    {% if selected and selected.id == panel.id %}
+                    <span class="badge bg-success">Selected</span>
+                    {% else %}
+                    <button class="btn btn-sm btn-primary select-panel" data-id="{{ panel.id }}">Select</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="mt-3">
+    <a href="{{ url_for('solar_resource.index', project_id=project.id) }}" class="btn btn-secondary">← Back</a>
+    <a href="{{ url_for('battery_selection.index', project_id=project.id) }}" class="btn btn-primary">Next → Battery Selection</a>
+</div>
+
+<script>
+document.querySelectorAll('.select-panel').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const panelId = this.dataset.id;
+        fetch(`/project/{{ project.id }}/panel/select/${panelId}`, {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) location.reload();
+            });
+    });
+});
+</script>
+{% endblock %}

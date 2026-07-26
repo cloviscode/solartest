@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h2>{{ title }}</h2>
+<form method="POST">
+    <div class="mb-3">
+        <label for="name" class="form-label">Project Name *</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ project.name if project else '' }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="location" class="form-label">Location</label>
+        <input type="text" class="form-control" id="location" name="location" value="{{ project.location if project else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="project_type" class="form-label">Project Type</label>
+        <select class="form-select" id="project_type" name="project_type">
+            <option value="Residential" {% if project and project.project_type == 'Residential' %}selected{% endif %}>Residential</option>
+            <option value="Commercial" {% if project and project.project_type == 'Commercial' %}selected{% endif %}>Commercial</option>
+            <option value="Industrial" {% if project and project.project_type == 'Industrial' %}selected{% endif %}>Industrial</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="3">{{ project.description if project else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

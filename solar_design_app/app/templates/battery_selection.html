@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Battery Selection{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Step 4: Battery Selection - {{ project.name }}</h2>
+    <div>
+        <a href="{{ url_for('panel_selection.index', project_id=project.id) }}" class="btn btn-secondary">← Back</a>
+        <a href="{{ url_for('inverter_selection.index', project_id=project.id) }}" class="btn btn-primary">Next → Inverter Selection</a>
+    </div>
+</div>
+<div class="progress mb-4">
+    <div class="progress-bar" role="progressbar" style="width: 33%;" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100">Step 4/12</div>
+</div>
+
+{% if sizing %}
+<div class="alert alert-info">
+    <strong>Bank:</strong> {{ sizing.total_batteries }} batteries ({{ sizing.series }}S × {{ sizing.parallel }}P) = {{ sizing.total_capacity_ah|round(0) }}Ah, {{ sizing.total_energy_kwh|round(2) }}kWh, Backup: {{ sizing.backup_hours|round(1) }} hours
+</div>
+{% endif %}
+<table class="table table-striped">
+    <thead>
+        <tr><th>Manufacturer</th><th>Model</th><th>Voltage</th><th>Ah</th><th>kWh</th><th>Chemistry</th><th>DoD</th><th>Select</th></tr>
+    </thead>
+    <tbody>
+        {% for battery in batteries %}
+        <tr>
+            <td>{{ battery.manufacturer }}</td>
+            <td>{{ battery.model }}</td>
+            <td>{{ battery.voltage }}</td>
+            <td>{{ battery.capacity_ah }}</td>
+            <td>{{ battery.energy_kwh }}</td>
+            <td>{{ battery.chemistry }}</td>
+            <td>{{ (battery.dod * 100)|round(0) }}%</td>
+            <td>
+                {% if selected and selected.id == battery.id %}
+                <span class="badge bg-success">Selected</span>
+                {% else %}
+                <button class="btn btn-sm btn-primary select-battery" data-id="{{ battery.id }}">Select</button>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<div class="mt-3">
+    <a href="{{ url_for('panel_selection.index', project_id=project.id) }}" class="btn btn-secondary">← Back</a>
+    <a href="{{ url_for('inverter_selection.index', project_id=project.id) }}" class="btn btn-primary">Next → Inverter Selection</a>
+</div>
+<script>
+document.querySelectorAll('.select-battery').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const id = this.dataset.id;
+        fetch(`/project/{{ project.id }}/battery-selection/select/${id}`, {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.error || 'Unable to select battery.');
+                }
+            });
+    });
+});
+</script>
+{% endblock %}
